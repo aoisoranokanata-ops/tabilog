@@ -1,0 +1,46 @@
+{
+  "app": "tabilog",
+  "version": 1,
+  "exportedAt": "2026-07-03T12:38:21.278Z",
+  "records": [
+    {
+      "id": "838fa2f1-e224-4dcc-9b50-ba80a798347d",
+      "createdAt": "2026-07-03T12:37:42.903Z",
+      "updatedAt": "2026-07-03T12:37:42.903Z",
+      "category": "飲食店",
+      "rating": 4,
+      "stars": null,
+      "name": "",
+      "memo": "",
+      "lat": null,
+      "lng": null,
+      "mapUrl": null
+    },
+    {
+      "id": "c03122c3-210d-4df8-a11b-72d2009153d0",
+      "createdAt": "2026-07-03T12:38:04.659Z",
+      "updatedAt": "2026-07-03T12:38:04.659Z",
+      "category": "飲食店",
+      "rating": 4,
+      "stars": null,
+      "name": "",
+      "memo": "",
+      "lat": null,
+      "lng": null,
+      "mapUrl": null
+    },
+    {
+      "id": "d63cd4d2-6e3b-45bc-9a6e-df607b83e7ea",
+      "createdAt": "2026-07-03T12:37:21.303Z",
+      "updatedAt": "2026-07-03T12:37:21.303Z",
+      "category": "飲食店",
+      "rating": 4,
+      "stars": null,
+      "name": "",
+      "memo": "",
+      "lat": null,
+      "lng": null,
+      "mapUrl": null
+    }
+  ]
+}

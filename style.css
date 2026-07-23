@@ -1,0 +1,524 @@
+/* =====================================================
+   旅ログ MVP スタイル
+   - モバイル優先（片手・親指操作前提でボタンを大きく）
+   - CSS変数でライト/ダーク両対応
+   ===================================================== */
+
+:root {
+  /* 落ち着いた旅らしい配色（紙とお茶のトーン） */
+  --bg: #f3efe6;
+  --card: #ffffff;
+  --text: #33312b;
+  --muted: #8a8271;
+  --line: #e2dbc9;
+  --accent: #2e6e68;
+  --accent-text: #ffffff;
+  --danger: #b04a42;
+  --star: #d9a13b;
+  --shadow: 0 2px 8px rgba(60, 50, 20, 0.08);
+
+  /* 6段階評価の色（6=濃い緑 → 2=グレー / 1=赤） */
+  --r6: #1e7a4c;
+  --r5: #5b9e50;
+  --r4: #a3953c;
+  --r3: #bf8340;
+  --r2: #8b8b86;
+  --r1: #b0524d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1e1c;
+    --card: #292c29;
+    --text: #e9e5d9;
+    --muted: #9b968a;
+    --line: #3c403b;
+    --accent: #5aa79f;
+    --accent-text: #10201e;
+    --danger: #d07a72;
+    --shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+
+    --r6: #2c9a63;
+    --r5: #6cae61;
+    --r4: #b0a24c;
+    --r3: #c98f50;
+    --r2: #77776f;
+    --r1: #c05f5a;
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* hidden属性はクラスのdisplay指定より常に優先する */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- ヘッダー ---------- */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 640px;
+  margin: 0 auto;
+  /* standalone起動時のノッチ・ステータスバー分を確保（通常表示ではenv()=0） */
+  padding: calc(12px + env(safe-area-inset-top)) 16px 4px;
+}
+.app-header h1 { font-size: 1.25rem; margin: 0; }
+.header-actions { display: flex; gap: 6px; }
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 16px calc(32px + env(safe-area-inset-bottom));
+}
+
+/* ---------- ボタン共通 ---------- */
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+}
+button:active { transform: scale(0.97); }
+
+.ghost-btn {
+  background: transparent;
+  color: var(--accent);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+.ghost-btn.danger { color: var(--danger); }
+
+/* ＋記録する（最重要ボタン：大きく） */
+.add-btn {
+  display: block;
+  width: 100%;
+  padding: 18px;
+  margin: 8px 0 14px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+
+/* ---------- フィルタバー ---------- */
+.filter-bar { display: grid; gap: 8px; margin-bottom: 8px; }
+.filter-bar input[type="search"],
+.filter-bar select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+.filter-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.filter-row select { font-size: 0.82rem; padding: 10px 6px; }
+
+.count-label { color: var(--muted); font-size: 0.8rem; margin: 4px 2px 8px; }
+.empty-msg { color: var(--muted); text-align: center; padding: 40px 16px; }
+
+/* ---------- 一覧カード ---------- */
+.record-list { list-style: none; margin: 0; padding: 0; }
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.card-top { display: flex; align-items: center; gap: 8px; }
+.card-date { margin-left: auto; color: var(--muted); font-size: 0.75rem; }
+
+/* 評価バッジ：色で一目で分かるように */
+.badge {
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.badge.r6 { background: var(--r6); }
+.badge.r5 { background: var(--r5); }
+.badge.r4 { background: var(--r4); }
+.badge.r3 { background: var(--r3); }
+.badge.r2 { background: var(--r2); }
+.badge.r1 { background: var(--r1); }
+
+.cat-tag {
+  font-size: 0.75rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.card-name { margin: 8px 0 0; font-size: 1.05rem; font-weight: 600; }
+.no-name { color: var(--muted); font-weight: 400; }
+.stars { color: var(--star); font-size: 0.9rem; letter-spacing: 1px; }
+.card-memo { margin: 6px 0 0; color: var(--muted); font-size: 0.88rem; white-space: pre-wrap; }
+
+.card-actions { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.card-actions .spacer { flex: 1; }
+.map-link { color: var(--accent); font-size: 0.85rem; text-decoration: none; padding: 6px 0; }
+
+/* ---------- 記録シート（dialog） ---------- */
+dialog {
+  border: none;
+  padding: 0;
+  background: transparent;
+  /* 画面下部から出るボトムシート風 */
+  margin: auto auto 0;
+  width: min(100%, 640px);
+  max-height: 92dvh;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+
+.sheet {
+  background: var(--card);
+  border-radius: 20px 20px 0 0;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet h2 { margin: 4px 0; font-size: 1.1rem; }
+
+.field-label { font-size: 0.85rem; font-weight: 700; margin: 14px 0 6px; }
+.hint { color: var(--muted); font-weight: 400; font-size: 0.78rem; }
+
+/* カテゴリチップ */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.95rem;
+}
+.chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+/* 6段階評価ボタン：大きく縦並び、色付き */
+.rating-buttons { display: grid; gap: 8px; }
+.rating-btn {
+  width: 100%;
+  padding: 15px 16px;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: left;
+}
+.rating-btn.r6 { background: var(--r6); }
+.rating-btn.r5 { background: var(--r5); }
+.rating-btn.r4 { background: var(--r4); }
+.rating-btn.r3 { background: var(--r3); }
+.rating-btn.r2 { background: var(--r2); }
+.rating-btn.r1 { background: var(--r1); }
+.rating-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.rating-btn.on { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* タップ直後の軽い視覚フィードバック */
+.rating-btn.flash { animation: flash 0.25s ease; }
+@keyframes flash {
+  0% { transform: scale(1); filter: brightness(1); }
+  40% { transform: scale(0.95); filter: brightness(1.35); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+/* 任意項目 */
+.optional { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+.optional summary { color: var(--muted); font-size: 0.9rem; cursor: pointer; padding: 4px 0; }
+.optional input[type="text"],
+.optional textarea {
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.star-field { margin-top: 6px; }
+.star-buttons { display: flex; gap: 4px; }
+.star-btn {
+  background: none;
+  font-size: 1.9rem;
+  color: var(--line);
+  padding: 4px 6px;
+}
+.star-btn.on { color: var(--star); }
+
+.geo-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.geo-btn {
+  background: var(--bg);
+  border: 1.5px solid var(--line);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+/* 保存ボタン（編集モードのみ表示） */
+.save-btn {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  border-radius: 12px;
+}
+
+/* 読み込みダイアログ */
+.import-summary { color: var(--muted); font-size: 0.9rem; }
+.import-actions { display: grid; gap: 8px; margin-top: 12px; }
+.danger-btn {
+  padding: 14px;
+  background: var(--danger);
+  color: #fff;
+  font-weight: 700;
+  border-radius: 12px;
+}
+
+/* ---------- トースト ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(8px);
+  background: rgba(30, 30, 28, 0.92);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 100;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* =====================================================
+   追加差分：タブ・地図ビュー・実績
+   ===================================================== */
+
+/* 下部タブ（親指で届く位置に固定） */
+.tab-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  z-index: 60;
+  width: min(100%, 640px);
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tab-btn {
+  background: none;
+  padding: 13px 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+.tab-btn.on { color: var(--accent); font-weight: 700; }
+
+/* タブに隠れないよう本文下部に余白を追加（既存ルールを上書き） */
+main { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+/* トーストもタブの上に出す */
+.toast { bottom: calc(72px + env(safe-area-inset-bottom)); }
+
+/* 地図ビュー */
+#map {
+  height: 62dvh;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  position: relative;
+  z-index: 0;              /* Leaflet内部のz-indexをこの中に閉じ込める */
+}
+.map-offline {
+  background: color-mix(in srgb, var(--danger) 14%, var(--card));
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  margin: 8px 0;
+}
+.map-hint { display: block; margin: 8px 2px; }
+.pin-popup { font-size: 0.9rem; line-height: 1.5; }
+.pin-popup .pin-date { color: var(--muted); font-size: 0.78rem; }
+.pin-actions { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+.pin-actions button {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+.pin-actions a { color: var(--accent); font-size: 0.85rem; }
+
+/* 実績ビュー：統計カード */
+.stat-cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+.stat-card {
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 14px 8px;
+  text-align: center;
+  display: grid;
+  gap: 2px;
+}
+.stat-num { font-size: 1.7rem; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: 0.78rem; color: var(--muted); }
+
+.cat-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.cat-stat {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+/* 評価分布の簡易バー（ライブラリ不使用） */
+.dist { display: grid; gap: 6px; }
+.dist-row {
+  display: grid;
+  grid-template-columns: 78px 1fr 28px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.dist-bar {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  height: 14px;
+  overflow: hidden;
+}
+.dist-fill { display: block; height: 100%; border-radius: 999px; }
+.dist-fill.r6 { background: var(--r6); }
+.dist-fill.r5 { background: var(--r5); }
+.dist-fill.r4 { background: var(--r4); }
+.dist-fill.r3 { background: var(--r3); }
+.dist-fill.r2 { background: var(--r2); }
+.dist-fill.r1 { background: var(--r1); }
+.dist-num { text-align: right; color: var(--muted); }
+
+/* バッジ：獲得済み=点灯 / 未獲得=グレー（目標として見えるまま） */
+.badge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.badge-card {
+  background: var(--card);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 14px 10px;
+  text-align: center;
+  display: grid;
+  gap: 3px;
+}
+.badge-card.earned { border: 1.5px solid var(--accent); }
+.badge-card.locked { opacity: 0.45; filter: grayscale(1); }
+.badge-icon { font-size: 1.8rem; }
+.badge-name { font-weight: 700; font-size: 0.92rem; }
+.badge-desc { color: var(--muted); font-size: 0.75rem; }
+
+/* =====================================================
+   追加差分2：地図タップでピン止め記録
+   ===================================================== */
+
+/* ピン止めモード */
+.map-toolbar { margin-bottom: 8px; }
+#pinModeBtn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+#map.pin-cursor { cursor: crosshair; }
+
+/* タップ後の確定バー */
+.pin-confirm {
+  background: var(--card);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  display: grid;
+  gap: 8px;
+}
+.pin-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pin-confirm-actions .save-btn { width: auto; margin-top: 0; padding: 10px 14px; font-size: 0.95rem; }
+.wish-btn {
+  background: var(--star);
+  color: #3a3110;
+  font-weight: 700;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.95rem;
+}
+
+/* 仮ピン（CSS製・画像不要。オフラインでも表示が壊れない） */
+.pick-pin {
+  background: var(--accent);
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+
+/* 編集シートのミニ地図 */
+#pickMap {
+  height: 38dvh;
+  border-radius: 12px;
+  margin-top: 10px;
+  position: relative;
+  z-index: 0;            /* Leaflet内部のz-indexを閉じ込める */
+}
+.pick-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+#pickCoords { flex: 1; min-width: 140px; }
+
+/* 「行きたい」バッジ（一覧カード用） */
+.badge.wish { background: var(--star); color: #3a3110; }
+
+/* =====================================================
+   追加差分3：緯度・経度の手入力
+   ===================================================== */
+.coord-box { margin-top: 10px; display: grid; gap: 8px; }
+.coord-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.coord-label {
+  font-size: 0.78rem;
+  color: var(--muted);
+  display: grid;
+  gap: 4px;
+}
+/* .optional input[type="text"] の margin-top を打ち消す */
+.coord-box input[type="text"] { margin-top: 0; }
+.coord-error {
+  color: var(--danger);
+  font-size: 0.82rem;
+  margin: 0;
+}

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>旅ログ</title>
+
+  <!-- PWA：マニフェストとテーマカラー（ライト/ダークで切替） -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#2e6e68" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1e1c" media="(prefers-color-scheme: dark)">
+
+  <!-- iOS向け補助（ホーム画面追加時の見た目） -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="旅ログ">
+
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+
+  <!-- 地図ビュー用 Leaflet（CDN・APIキー不要。SWでプリキャッシュされオフラインでも読込可） -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>🧭 旅ログ</h1>
+    <div class="header-actions">
+      <button id="exportBtn" class="ghost-btn" type="button">書き出し</button>
+      <button id="importBtn" class="ghost-btn" type="button">読み込み</button>
+      <!-- 読み込み用の隠しファイル入力 -->
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+    </div>
+  </header>
+
+  <main>
+    <!-- 一覧ビュー（中身は従来のまま。タブ切替用にsectionで包んだだけ） -->
+    <section id="listView">
+      <!-- 最重要ボタン：新規記録 -->
+      <button id="addBtn" class="add-btn" type="button">＋ 記録する</button>
+
+      <!-- 絞り込み・検索バー -->
+      <section class="filter-bar" aria-label="絞り込みと検索">
+        <input id="searchInput" type="search" placeholder="キーワード検索（名称・メモ）">
+        <div class="filter-row">
+          <select id="filterCategory" aria-label="カテゴリで絞り込み"></select>
+          <select id="filterRating" aria-label="評価で絞り込み"></select>
+          <select id="sortOrder" aria-label="並び替え"></select>
+        </div>
+      </section>
+
+      <p id="countLabel" class="count-label"></p>
+      <ul id="recordList" class="record-list"></ul>
+      <p id="emptyMsg" class="empty-msg" hidden></p>
+    </section>
+
+    <!-- 地図ビュー：位置情報つき記録をピン表示（一覧の絞り込みを引き継ぐ） -->
+    <section id="mapView" hidden>
+      <p id="mapOffline" class="map-offline" hidden>
+        地図の表示にはネット接続が必要です。記録・一覧・実績はオフラインでも使えます。
+      </p>
+
+      <!-- ピン止めモード：地図タップ→その場所で新規記録 -->
+      <div class="map-toolbar">
+        <button id="pinModeBtn" class="geo-btn" type="button">📌 地図で場所を選んで記録</button>
+      </div>
+      <div id="pinConfirmBar" class="pin-confirm" hidden>
+        <span id="pinCoords" class="hint"></span>
+        <div class="pin-confirm-actions">
+          <button id="pinRecordBtn" class="save-btn" type="button">この場所で記録</button>
+          <button id="pinWishBtn" class="wish-btn" type="button">⭐ 行きたい場所</button>
+          <button id="pinCancelBtn" class="ghost-btn" type="button">やり直し</button>
+        </div>
+      </div>
+
+      <div id="map"></div>
+      <p class="hint map-hint">ピンの色は評価に連動。位置情報のある記録だけ表示されます（一覧の絞り込みも反映）。</p>
+    </section>
+
+    <!-- 実績ビュー：統計とマイルストーンバッジ（既存データから毎回集計） -->
+    <section id="badgeView" hidden>
+      <div id="statsArea"></div>
+      <div id="badgeArea"></div>
+    </section>
+  </main>
+
+  <!-- 下部タブ（一覧 / 地図 / 実績） -->
+  <nav class="tab-bar" aria-label="画面切り替え">
+    <button class="tab-btn on" type="button" data-view="list">📖 一覧</button>
+    <button class="tab-btn" type="button" data-view="map">🗺 地図</button>
+    <button class="tab-btn" type="button" data-view="badge">🏅 実績</button>
+  </nav>
+
+  <!-- 記録の追加・編集シート（追加時は評価タップで即保存） -->
+  <dialog id="recordDialog">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="dialogTitle">記録する</h2>
+        <button id="closeDialogBtn" class="ghost-btn" type="button">閉じる</button>
+      </div>
+
+      <p class="field-label">1. カテゴリ</p>
+      <div id="categoryChips" class="chips"></div>
+
+      <p class="field-label">2. 評価
+        <span id="ratingHint" class="hint"></span>
+      </p>
+      <div id="ratingButtons" class="rating-buttons"></div>
+
+      <!-- 任意項目：畳んでおき、低摩擦を保つ -->
+      <details id="optionalFields" class="optional">
+        <summary>名称・星・メモ・現在地（任意）</summary>
+        <input id="nameInput" type="text" placeholder="名称（任意）" maxlength="100">
+        <div id="starField" class="star-field" hidden>
+          <span class="field-label">星評価（任意・もう一度タップで解除）</span>
+          <div id="starButtons" class="star-buttons"></div>
+        </div>
+        <div class="geo-row">
+          <button id="geoBtn" class="geo-btn" type="button">📍 現在地を記録</button>
+          <button id="pickMapBtn" class="geo-btn" type="button">🗺 地図で位置を指定</button>
+          <span id="geoStatus" class="hint"></span>
+        </div>
+
+        <!-- 座標の手入力（Googleマップでコピーした座標やURLをそのまま貼り付け可） -->
+        <div class="coord-box">
+          <input id="coordPaste" type="text" autocomplete="off"
+                 placeholder="座標を貼り付け（例：35.681236, 139.767125 / GoogleマップURL）">
+          <div class="coord-fields">
+            <label class="coord-label">緯度 lat
+              <input id="latInput" type="text" inputmode="decimal" autocomplete="off" placeholder="35.681236">
+            </label>
+            <label class="coord-label">経度 lng
+              <input id="lngInput" type="text" inputmode="decimal" autocomplete="off" placeholder="139.767125">
+            </label>
+          </div>
+          <p id="coordError" class="coord-error" hidden>座標の形式を確認してください</p>
+        </div>
+
+        <!-- ミニ地図：タップ or ピンのドラッグで位置をセット/修正 -->
+        <div id="pickMapWrap" hidden>
+          <p id="pickMapOffline" class="hint" hidden>オフラインのため地図タイルを表示できません（現在地ボタンやメモは従来どおり使えます）</p>
+          <div id="pickMap"></div>
+          <div class="pick-actions">
+            <span id="pickCoords" class="hint">地図をタップして位置を選んでください</span>
+            <button id="pickOkBtn" class="geo-btn" type="button" disabled>この位置に決定</button>
+            <button id="pickCloseBtn" class="ghost-btn" type="button">閉じる</button>
+          </div>
+          <p class="hint">タップで指定、ピンはドラッグで微調整できます</p>
+        </div>
+        <textarea id="memoInput" rows="2" placeholder="ひとことメモ（任意）" maxlength="500"></textarea>
+      </details>
+
+      <!-- 編集モードのときだけ表示される保存ボタン -->
+      <button id="saveBtn" class="save-btn" type="button" hidden>保存する</button>
+    </div>
+  </dialog>
+
+  <!-- バックアップ読み込み時の方式選択 -->
+  <dialog id="importDialog">
+    <div class="sheet">
+      <h2>バックアップの読み込み</h2>
+      <p id="importSummary" class="import-summary"></p>
+      <div class="import-actions">
+        <button id="importMergeBtn" class="save-btn" type="button">マージ（id重複はスキップ）</button>
+        <button id="importOverwriteBtn" class="danger-btn" type="button">上書き（現在のデータを置き換え）</button>
+        <button id="importCancelBtn" class="ghost-btn" type="button">キャンセル</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 保存・削除などの軽いフィードバック -->
+  <div id="toast" class="toast" role="status"></div>
+
+  <!-- Leaflet本体はapp.jsより先に読み込む -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+
+  <!-- Service Worker 登録（PWA化）
+       ※ HTTPS配信 または localhost でのみ動作する（file://直開きでは登録されない） -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').then((reg) => {
+          // 更新検知：新しいSWが入ったら軽い更新導線を出す
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              // controller があるのに新SWが installed = 旧バージョン稼働中の更新
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                if (confirm('新しいバージョンがあります。再読み込みしますか？')) {
+                  newWorker.postMessage({ type: 'SKIP_WAITING' });
+                }
+              }
+            });
+          });
+        }).catch(() => { /* 登録に失敗してもアプリ自体は通常動作する */ });
+
+        // 新SWに制御が切り替わったら一度だけリロードして新アセットを反映
+        let refreshed = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshed) return;
+          refreshed = true;
+          location.reload();
+        });
+      });
+    }
+  </script>
+</body>
+</html>

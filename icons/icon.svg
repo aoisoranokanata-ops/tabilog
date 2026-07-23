@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- 旅ログのアイコン：ティール背景＋コンパス（PNGの元デザイン） -->
+  <rect width="512" height="512" rx="113" fill="#2e6e68"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#ffffff" stroke-width="16"/>
+  <polygon points="256,138 302,256 210,256" fill="#ffffff"/>
+  <polygon points="256,374 302,256 210,256" fill="#9ec8c3"/>
+  <circle cx="256" cy="256" r="14" fill="#2e6e68"/>
+</svg>
